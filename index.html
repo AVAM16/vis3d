@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en-US">
+    <head>
+        <meta charset="utf-8" />
+        <title>Vis3D Web Viewer</title>
+        <style>
+            /* Ensure the body takes full screen and removes margins */
+            html,
+            body {
+                margin: 0;
+                padding: 0;
+                width: 100%;
+                height: 100%;
+                overflow: hidden;
+                background-color: #1a1a1a;
+                font-family:
+                    system-ui,
+                    -apple-system,
+                    sans-serif;
+            }
+
+            /* Container for the entire page */
+            #container {
+                width: 100%;
+                height: 100%;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                padding: 20px;
+                box-sizing: border-box;
+            }
+
+            /* Wrapper for the canvas */
+            #canvas-wrapper {
+                width: 800px;
+                height: 600px;
+                border: 2px solid #333;
+                border-radius: 12px;
+                overflow: hidden;
+                box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5);
+                background-color: #0a0a0a;
+                position: relative;
+            }
+
+            /* Canvas itself */
+            canvas {
+                display: block;
+                width: 100%;
+                height: 100%;
+                border: none;
+            }
+        </style>
+    </head>
+    <body>
+        <div id="container">
+            <div id="canvas-wrapper"></div>
+        </div>
+
+        <script type="module">
+            // Import the init function and our display_object function from the generated pkg module
+            import init, { display_object } from "./pkg/vis3d_web.js";
+
+            async function run() {
+                // Initialize the wasm module
+                await init();
+
+                // Set the canvas wrapper as the target for the canvas
+                const canvasWrapper = document.getElementById("canvas-wrapper");
+
+                // Load file in ./3DBenchy.stl as uint8array
+                try {
+                    const response = await fetch("./test_models/3DBenchy.stl");
+                    if (!response.ok) {
+                        throw new Error(
+                            `Failed to load STL file: ${response.statusText}`,
+                        );
+                    }
+                    const stlData = new Uint8Array(
+                        await response.arrayBuffer(),
+                    );
+
+                    // Camera position: [x, y, z] - looking at origin (0, 0, 0)
+                    const cameraPos = new Float32Array([120.0, 50.0, 80.0]);
+
+                    // Camera rotation: single angle in degrees
+                    // Rotates around the Y-axis (azimuth)
+                    // This rotates the camera around the imaginary line from origin to camera
+                    const cameraRot = 0.0;
+
+                    // Background color: hex color string (#RRGGBB or #RRGGBBAA)
+                    const bgColor = "#ffffff";
+
+                    display_object(
+                        stlData,
+                        "stl",
+                        cameraPos,
+                        cameraRot,
+                        bgColor,
+                    );
+
+                    // Move the canvas into the wrapper
+                    setTimeout(() => {
+                        const canvas = document.querySelector("canvas");
+                        if (canvas && canvasWrapper.children.length === 0) {
+                            canvasWrapper.appendChild(canvas);
+                        }
+                    }, 100);
+                } catch (error) {
+                    console.error("Error loading STL file:", error);
+                    canvasWrapper.innerHTML =
+                        '<div style="color: #ff6b6b; padding: 20px; text-align: center;">' +
+                        "Error loading STL file. Check console for details." +
+                        "</div>";
+                }
+            }
+            run();
+        </script>
+    </body>
+</html>
